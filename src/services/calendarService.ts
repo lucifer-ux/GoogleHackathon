@@ -1,7 +1,9 @@
 // Google Calendar v3 API Service
 // Assumes OAuth 2.0 Access Token is available via the scoped Google Auth flow.
 
-const CALENDAR_API_KEY = import.meta.env.VITE_GOOGLE_CALENDAR_API_KEY || '';
+import { env } from '../config/env';
+
+const CALENDAR_API_KEY = env.GOOGLE_CALENDAR_API_KEY || '';
 
 export interface MeetingDetails {
   summary: string;

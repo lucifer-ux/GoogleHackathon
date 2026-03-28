@@ -2,8 +2,10 @@
 // Assumes OAuth 2.0 Access Token is available via the Google Auth flow for writing data.
 // API Keys can only be used for reading public sheets.
 
-const SHEET_ID = import.meta.env.VITE_GOOGLE_SHEET_ID || '';
-const API_KEY = import.meta.env.VITE_GOOGLE_SHEETS_API_KEY || '';
+import { env } from '../config/env';
+
+const SHEET_ID = env.GOOGLE_SHEET_ID || '';
+const API_KEY = env.GOOGLE_SHEETS_API_KEY || '';
 
 export interface LoanApplicant {
   id: string; // generated UUID or timestamp

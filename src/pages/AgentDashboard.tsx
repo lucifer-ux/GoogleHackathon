@@ -4,6 +4,7 @@ import { fetchApplicantsFromSheet } from '../services/sheetsService';
 import type { LoanApplicant } from '../services/sheetsService';
 import { AnalyticsDashboard } from '../components/agent/AnalyticsDashboard';
 import { AnalyticsChatbot } from '../components/agent/AnalyticsChatbot';
+import { env } from '../config/env';
 import {
   RefreshCcw, Search, Mail, ExternalLink,
   Activity, FileSpreadsheet, Calendar, BarChart2, MessageSquare, Users
@@ -54,7 +55,7 @@ export const AgentDashboard = () => {
           <p>Welcome back, {user?.name}. Manage your pipeline and query analytics with AI.</p>
         </div>
         <div className="header-actions">
-          <button className="btn-secondary" onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${import.meta.env.VITE_GOOGLE_SHEET_ID}/edit`, '_blank')}>
+          <button className="btn-secondary" onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${env.GOOGLE_SHEET_ID}/edit`, '_blank')}>
             <FileSpreadsheet size={16} /> Open Sheet
           </button>
           <button className="btn-secondary" onClick={loadData} disabled={loading}>
@@ -164,7 +165,7 @@ export const AgentDashboard = () => {
                           <button className="btn-icon" title="View Calendar" onClick={() => window.open('https://calendar.google.com/calendar/r')}>
                             <Calendar size={15} />
                           </button>
-                          <button className="btn-icon" title="View in Sheet" onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${import.meta.env.VITE_GOOGLE_SHEET_ID}/edit`, '_blank')}>
+                          <button className="btn-icon" title="View in Sheet" onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${env.GOOGLE_SHEET_ID}/edit`, '_blank')}>
                             <ExternalLink size={15} />
                           </button>
                         </div>

@@ -1,7 +1,7 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { env } from '../config/env';
 
-// Initialize the SDK. We use import.meta.env for Vite environment variables.
-const apiKey = import.meta.env.VITE_GEMINI_API_KEY || '';
+const apiKey = env.GEMINI_API_KEY || '';
 const genAI = new GoogleGenerativeAI(apiKey);
 
 /**

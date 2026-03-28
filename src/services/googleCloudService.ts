@@ -1,6 +1,6 @@
-// Google Cloud Platform API integrations for Translation and Text-to-Speech
+import { env } from '../config/env';
 
-const CLOUD_API_KEY = import.meta.env.VITE_GOOGLE_CLOUD_API_KEY || '';
+const CLOUD_API_KEY = env.GOOGLE_CLOUD_API_KEY || '';
 
 export const translateText = async (text: string, targetLanguage: string): Promise<string> => {
    if (!CLOUD_API_KEY) {

@@ -4,9 +4,11 @@
 // For hackathon demo: The insert is structurally complete. If BQ credentials are missing,
 // it logs the payload and returns mock success so the UI flow is uninterrupted.
 
-const PROJECT_ID = import.meta.env.VITE_GCP_PROJECT_ID || '';
-const DATASET_ID = import.meta.env.VITE_BQ_DATASET_ID || 'loans_analytics';
-const TABLE_ID = import.meta.env.VITE_BQ_TABLE_ID || 'loan_events';
+const PROJECT_ID = env.GCP_PROJECT_ID || '';
+const DATASET_ID = env.BQ_DATASET_ID || 'loans_analytics';
+const TABLE_ID = env.BQ_TABLE_ID || 'loan_events';
+
+import { env } from '../config/env';
 
 export interface LoanEvent {
   eventId: string;          // UUID

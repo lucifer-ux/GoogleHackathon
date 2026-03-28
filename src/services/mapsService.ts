@@ -1,7 +1,6 @@
-// Google Maps Platform - REST API Service
-// Uses Geocoding API and Places Nearby API via fetch (no SDK bundled).
+import { env } from '../config/env';
 
-const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
+const MAPS_API_KEY = env.GOOGLE_MAPS_API_KEY || '';
 
 export interface GeoLocation {
   lat: number;
@@ -66,7 +65,7 @@ export const getAddressFromCoords = async (lat: number, lng: number): Promise<Ad
     const components = result.address_components;
 
     const getComponent = (type: string) =>
-      components.find((c: any) => c.types.includes(type))?.long_name || '';
+      components.find((c: { types: string[]; long_name: string }) => c.types.includes(type))?.long_name || '';
 
     return {
       formattedAddress: result.formatted_address,
@@ -105,7 +104,7 @@ export const getNearestBanks = async (lat: number, lng: number): Promise<NearbyP
 
     if (data.status !== 'OK') throw new Error(`Places API failed: ${data.status}`);
 
-    return data.results.slice(0, 3).map((place: any) => ({
+    return data.results.slice(0, 3).map((place: { name: string; vicinity: string; place_id: string }) => ({
       name: place.name,
       address: place.vicinity,
       placeId: place.place_id,

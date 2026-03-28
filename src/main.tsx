@@ -7,9 +7,11 @@ import App from './App';
 import { AuthProvider } from './context/AuthContext';
 import { PersonaProvider } from './context/PersonaContext';
 
+import { env } from './config/env';
+
 // For local testing without an actual client ID, @react-oauth/google will throw an error if this is totally empty.
 // In production, user will populate .env
-const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || 'dummy_client_id_for_dev_mode.apps.googleusercontent.com';
+const clientId = env.GOOGLE_CLIENT_ID || 'dummy_client_id_for_dev_mode.apps.googleusercontent.com';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -4,8 +4,9 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { runBigQuerySQL } from '../../services/bigQueryService';
 import { useAuth } from '../../context/AuthContext';
 import { SendHorizonal, Loader2, Bot, User, TrendingUp } from 'lucide-react';
+import { env } from '../../config/env';
 
-const genAI = new GoogleGenerativeAI(import.meta.env.VITE_GEMINI_API_KEY || '');
+const genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY || '');
 
 const BQ_SCHEMA = `
 BigQuery Dataset: loans_analytics
@@ -80,7 +81,7 @@ Generate ONLY a valid BigQuery Standard SQL query (no explanation, no markdown, 
 "${question}"
 
 Important rules:
-- Use fully qualified table: \`${import.meta.env.VITE_GCP_PROJECT_ID || 'my-project'}.loans_analytics.loan_events\`
+- Use fully qualified table: \`${env.GCP_PROJECT_ID || 'my-project'}.loans_analytics.loan_events\`
 - Return clean SQL query ready to execute, nothing else.`;
 
       const sqlResult = await model.generateContent(sqlPrompt);
