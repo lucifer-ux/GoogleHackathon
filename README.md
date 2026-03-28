@@ -363,6 +363,9 @@ cp .env.example .env
 
 # Start the development server
 npm run dev
+
+#test the code and its quality
+npm test
 ```
 
 The app will be available at `http://localhost:5173`.
