@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ChangeEvent as ReactChangeEvent } from 'react';
 import { extractAndMaskDocument } from '../../services/geminiService';
 import { UploadCloud, CheckCircle, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
+import { PoweredByGoogle } from '../shared/PoweredByGoogle';
 
 export interface ExtractedData {
   name: string;
@@ -87,6 +88,7 @@ export const DocumentUploader = ({ onSuccess }: Props) => {
             : 'Optional: Upload your Aadhar Card to pre-fill your address and streamline KYC.'
           }
         </p>
+        <PoweredByGoogle service="Gemini AI" />
       </div>
 
       <div className="upload-box glass-panel">

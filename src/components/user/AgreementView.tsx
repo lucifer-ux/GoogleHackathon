@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { translateText, synthesizeSpeech } from '../../services/googleCloudService';
 import { explainAgreement } from '../../services/geminiService';
 import { FileText, Globe, Volume2, Loader2, Square } from 'lucide-react';
+import { PoweredByGoogle } from '../shared/PoweredByGoogle';
 
 interface Props {
   onAccept: () => void;
@@ -82,6 +83,7 @@ export const AgreementView = ({ onAccept, offerSelected }: Props) => {
        <div className="step-header">
            <h3>Loan Agreement</h3>
            <p>Review the terms and conditions for your {offerSelected} facility.</p>
+           <PoweredByGoogle service="Google Cloud" />
        </div>
 
        <div className="agreement-card glass-panel">

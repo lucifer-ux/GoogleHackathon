@@ -2,6 +2,7 @@ import { useRef, useState, useCallback } from 'react';
 import Webcam from 'react-webcam';
 import { checkSelfieLighting } from '../../services/geminiService';
 import { Camera, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { PoweredByGoogle } from '../shared/PoweredByGoogle';
 
 interface Props {
   onSuccess: () => void;
@@ -47,7 +48,8 @@ export const SelfieCapture = ({ onSuccess }: Props) => {
     <div className="selfie-capture-wrapper">
       <div className="step-header">
         <h3>Selfie Verification</h3>
-        <p>Please take a clear selfie in a well-lit environment. Our Nano-Banana API layer will analyze the lighting.</p>
+        <p>Please take a clear selfie in a well-lit environment. Our AI layer will analyze lighting quality.</p>
+        <PoweredByGoogle service="Gemini AI" />
       </div>
 
       <div className="webcam-container glass-panel">

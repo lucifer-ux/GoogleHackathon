@@ -30,10 +30,12 @@ export const Login = () => {
     onError: (error) => {
       console.error('Google Login Failed:', error);
     },
-    // Request scopes for Sheets and Calendar access
+    // Request scopes for Sheets, Calendar, and BigQuery access
     scope: [
       'https://www.googleapis.com/auth/spreadsheets',
       'https://www.googleapis.com/auth/calendar.events',
+      'https://www.googleapis.com/auth/bigquery.insertdata',
+      'https://www.googleapis.com/auth/bigquery',
       'https://www.googleapis.com/auth/userinfo.profile',
       'https://www.googleapis.com/auth/userinfo.email',
     ].join(' '),

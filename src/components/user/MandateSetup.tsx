@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Loader2, ShieldCheck } from 'lucide-react';
+import { PoweredByGoogle } from '../shared/PoweredByGoogle';
 
 interface Props {
   onSuccess: () => void;
@@ -45,6 +46,7 @@ export const MandateSetup = ({ onSuccess, offerSelected }: Props) => {
        <div className="step-header">
         <h3>EMI Auto-Debit Setup</h3>
         <p>Set up your monthly repayment mandate securely using Google Pay UPI directly from your verified target account.</p>
+        <PoweredByGoogle service="Google" />
       </div>
 
       <div className="card glass-panel text-center setup-box">

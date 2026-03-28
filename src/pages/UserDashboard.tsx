@@ -11,6 +11,7 @@ import { AgreementView } from '../components/user/AgreementView';
 import { OTPVerification } from '../components/user/OTPVerification';
 import { submitApplicantToSheet } from '../services/sheetsService';
 import { createCalendarMeeting } from '../services/calendarService';
+import { insertLoanEvent } from '../services/bigQueryService';
 import { CheckCircle2, FileText, CheckSquare, Gift, Camera, CreditCard, ShieldCheck, KeyRound } from 'lucide-react';
 
 type Step = 'DOCUMENTS' | 'FORM' | 'OFFERS' | 'KYC_SELFIE' | 'MANDATE' | 'AGREEMENT' | 'OTP' | 'FINISHED';
@@ -29,11 +30,12 @@ export const UserDashboard = () => {
 
   const handleFinalSubmission = async () => {
     if (!formData || !user) return;
+    const eventId = Math.random().toString(36).substring(2, 10);
     
     // 1. Submit to Google Sheets
     try {
        await submitApplicantToSheet({
-          id: Math.random().toString(36).substring(2, 10),
+          id: eventId,
           name: formData.name,
           email: user.email,
           documentType: documentData?.panData ? 'PAN' : 'UNKNOWN',
@@ -42,11 +44,28 @@ export const UserDashboard = () => {
           submittedAt: new Date().toISOString()
        }, user.accessToken);
 
-       // 2. Schedule Auto-Meeting with Agent for verification (next day automatically)
+       // 2. Push analytics event to BigQuery
+       const loanAmountNum = parseInt(offerSelected.replace(/[^0-9]/g, '')) || 0;
+       await insertLoanEvent({
+          eventId,
+          userId: user.email,
+          loanType: formData.loanPurpose || 'Personal',
+          loanAmount: loanAmountNum,
+          loanStatus: 'PROCESSING',
+          region: formData.city || 'Unknown',
+          state: formData.state || 'Unknown',
+          panMasked: formData.panNumber,
+          documentType: documentData?.panData ? 'PAN' : 'UNKNOWN',
+          offerSelected,
+          requiresAgentHelp: false,
+          submittedAt: new Date().toISOString()
+       }, user.accessToken);
+
+       // 3. Schedule Auto-Meeting with Agent for verification (next day automatically)
        const startDateTime = new Date();
-       startDateTime.setDate(startDateTime.getDate() + 1); // Tomorrow
-       startDateTime.setHours(10, 0, 0, 0); // 10:00 AM
-       const endDateTime = new Date(startDateTime.getTime() + 30 * 60000); // 30 mins later
+       startDateTime.setDate(startDateTime.getDate() + 1);
+       startDateTime.setHours(10, 0, 0, 0);
+       const endDateTime = new Date(startDateTime.getTime() + 30 * 60000);
        
        await createCalendarMeeting({
           summary: `Loan Verification Call: ${formData.name}`,
