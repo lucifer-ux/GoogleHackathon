@@ -4,11 +4,30 @@
 // For hackathon demo: The insert is structurally complete. If BQ credentials are missing,
 // it logs the payload and returns mock success so the UI flow is uninterrupted.
 
+import { env } from '../config/env';
+
 const PROJECT_ID = env.GCP_PROJECT_ID || '';
 const DATASET_ID = env.BQ_DATASET_ID || 'loans_analytics';
 const TABLE_ID = env.BQ_TABLE_ID || 'loan_events';
 
-import { env } from '../config/env';
+// Simple cache for query results with 5-minute TTL
+const queryCache = new Map<string, { data: Record<string, string>[]; timestamp: number }>();
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+const getCachedQuery = (sql: string): Record<string, string>[] | null => {
+  const cached = queryCache.get(sql);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+    return cached.data;
+  }
+  if (cached) {
+    queryCache.delete(sql);
+  }
+  return null;
+};
+
+const setCachedQuery = (sql: string, data: Record<string, string>[]): void => {
+  queryCache.set(sql, { data, timestamp: Date.now() });
+};
 
 export interface LoanEvent {
   eventId: string;          // UUID
@@ -80,12 +99,22 @@ export const insertLoanEvent = async (event: LoanEvent, accessToken?: string): P
 /**
  * Executes a raw SQL query against BigQuery via the jobs.query REST API.
  * Used by the AI chatbot to run Gemini-generated SQL strings.
+ * Results are cached for 5 minutes to reduce API calls and improve performance.
  */
 export const runBigQuerySQL = async (sql: string, accessToken?: string): Promise<Record<string, string>[]> => {
+  // Check cache first
+  const cached = getCachedQuery(sql);
+  if (cached) {
+    console.info('[BigQuery] Returning cached result for query');
+    return cached;
+  }
+
   if (!PROJECT_ID || !accessToken) {
     // Return convincing mock analytics data for demo
     console.info('[BigQuery Mock] Would run SQL:', sql);
-    return getMockAnalyticsResult(sql);
+    const mockResult = getMockAnalyticsResult(sql);
+    setCachedQuery(sql, mockResult);
+    return mockResult;
   }
 
   try {
@@ -116,6 +145,8 @@ export const runBigQuerySQL = async (sql: string, accessToken?: string): Promise
       return obj;
     });
 
+    // Cache the result
+    setCachedQuery(sql, rows);
     return rows;
   } catch (error) {
     console.error('[BigQuery] Query error:', error);

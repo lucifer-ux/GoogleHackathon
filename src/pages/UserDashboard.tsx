@@ -19,6 +19,25 @@ type Step = 'DOCUMENTS' | 'FORM' | 'OFFERS' | 'KYC_SELFIE' | 'MANDATE' | 'AGREEM
 // Map steps to an index for progress tracking
 const STEP_ORDER: Step[] = ['DOCUMENTS', 'FORM', 'OFFERS', 'KYC_SELFIE', 'MANDATE', 'AGREEMENT', 'OTP', 'FINISHED'];
 
+// Steps configuration - defined outside component to avoid recreating on each render
+const stepsConfig = [
+  { id: 'DOCUMENTS', label: 'Docs', icon: <FileText size={16}/> },
+  { id: 'FORM', label: 'Details', icon: <CheckSquare size={16}/> },
+  { id: 'OFFERS', label: 'Offers', icon: <Gift size={16}/> },
+  { id: 'KYC_SELFIE', label: 'KYC', icon: <Camera size={16}/> },
+  { id: 'MANDATE', label: 'Mandate', icon: <CreditCard size={16}/> },
+  { id: 'AGREEMENT', label: 'Terms', icon: <ShieldCheck size={16}/> },
+  { id: 'OTP', label: 'Verify', icon: <KeyRound size={16}/> },
+];
+
+// Generate a unique event ID using crypto.randomUUID if available, fallback to Math.random
+const generateEventId = (): string => {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return Math.random().toString(36).substring(2, 10) + Date.now().toString(36).substring(0, 6);
+};
+
 export const UserDashboard = () => {
   const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState<Step>('DOCUMENTS');
@@ -30,55 +49,69 @@ export const UserDashboard = () => {
 
   const handleFinalSubmission = async () => {
     if (!formData || !user) return;
-    const eventId = Math.random().toString(36).substring(2, 10);
-    
-    // 1. Submit to Google Sheets
-    try {
-       await submitApplicantToSheet({
-          id: eventId,
-          name: formData.name,
-          email: user.email,
-          documentType: documentData?.panData ? 'PAN' : 'UNKNOWN',
-          maskedId: formData.panNumber,
-          loanStatus: 'PROCESSING',
-          submittedAt: new Date().toISOString()
-       }, user.accessToken);
+    const eventId = generateEventId();
 
-       // 2. Push analytics event to BigQuery
-       const loanAmountNum = parseInt(offerSelected.replace(/[^0-9]/g, '')) || 0;
-       await insertLoanEvent({
-          eventId,
-          userId: user.email,
-          loanType: formData.loanPurpose || 'Personal',
-          loanAmount: loanAmountNum,
-          loanStatus: 'PROCESSING',
-          region: formData.city || 'Unknown',
-          state: formData.state || 'Unknown',
-          panMasked: formData.panNumber,
-          documentType: documentData?.panData ? 'PAN' : 'UNKNOWN',
-          offerSelected,
-          requiresAgentHelp: false,
-          submittedAt: new Date().toISOString()
-       }, user.accessToken);
+    // Calculate meeting time (next day at 10 AM)
+    const startDateTime = new Date();
+    startDateTime.setDate(startDateTime.getDate() + 1);
+    startDateTime.setHours(10, 0, 0, 0);
+    const endDateTime = new Date(startDateTime.getTime() + 30 * 60000);
+    const loanAmountNum = parseInt(offerSelected.replace(/[^0-9]/g, '')) || 0;
 
-       // 3. Schedule Auto-Meeting with Agent for verification (next day automatically)
-       const startDateTime = new Date();
-       startDateTime.setDate(startDateTime.getDate() + 1);
-       startDateTime.setHours(10, 0, 0, 0);
-       const endDateTime = new Date(startDateTime.getTime() + 30 * 60000);
-       
-       await createCalendarMeeting({
-          summary: `Loan Verification Call: ${formData.name}`,
-          description: `KYC & Mandate verified. Auto-scheduled discussion for ${offerSelected}.`,
-          startDateTime: startDateTime.toISOString(),
-          endDateTime: endDateTime.toISOString(),
-          attendees: [{ email: user.email }]
-       }, user.accessToken);
-       
-    } catch (e) {
-       console.error("Failed background sync:", e);
+    // Prepare all API calls
+    const sheetPromise = submitApplicantToSheet({
+      id: eventId,
+      name: formData.name,
+      email: user.email,
+      documentType: documentData?.panData ? 'PAN' : 'UNKNOWN',
+      maskedId: formData.panNumber,
+      loanStatus: 'PROCESSING',
+      submittedAt: new Date().toISOString()
+    }, user.accessToken);
+
+    const bigQueryPromise = insertLoanEvent({
+      eventId,
+      userId: user.email,
+      loanType: formData.loanPurpose || 'Personal',
+      loanAmount: loanAmountNum,
+      loanStatus: 'PROCESSING',
+      region: formData.city || 'Unknown',
+      state: formData.state || 'Unknown',
+      panMasked: formData.panNumber,
+      documentType: documentData?.panData ? 'PAN' : 'UNKNOWN',
+      offerSelected,
+      requiresAgentHelp: false,
+      submittedAt: new Date().toISOString()
+    }, user.accessToken);
+
+    const calendarPromise = createCalendarMeeting({
+      summary: `Loan Verification Call: ${formData.name}`,
+      description: `KYC & Mandate verified. Auto-scheduled discussion for ${offerSelected}.`,
+      startDateTime: startDateTime.toISOString(),
+      endDateTime: endDateTime.toISOString(),
+      attendees: [{ email: user.email }]
+    }, user.accessToken);
+
+    // Execute all API calls in parallel using Promise.allSettled
+    // This ensures partial failures don't block other operations
+    const results = await Promise.allSettled([
+      sheetPromise,
+      bigQueryPromise,
+      calendarPromise
+    ]);
+
+    // Log any failures for monitoring
+    const [sheetResult, bigQueryResult, calendarResult] = results;
+    if (sheetResult.status === 'rejected') {
+      console.error('Google Sheets submission failed:', sheetResult.reason);
     }
-    
+    if (bigQueryResult.status === 'rejected') {
+      console.error('BigQuery event logging failed:', bigQueryResult.reason);
+    }
+    if (calendarResult.status === 'rejected') {
+      console.error('Calendar meeting creation failed:', calendarResult.reason);
+    }
+
     setCurrentStep('FINISHED');
   };
 
@@ -123,16 +156,6 @@ export const UserDashboard = () => {
     return currentIndex > stepIndex;
   };
   const isActive = (step: Step) => currentStep === step;
-
-  const stepsConfig = [
-    { id: 'DOCUMENTS', label: 'Docs', icon: <FileText size={16}/> },
-    { id: 'FORM', label: 'Details', icon: <CheckSquare size={16}/> },
-    { id: 'OFFERS', label: 'Offers', icon: <Gift size={16}/> },
-    { id: 'KYC_SELFIE', label: 'KYC', icon: <Camera size={16}/> },
-    { id: 'MANDATE', label: 'Mandate', icon: <CreditCard size={16}/> },
-    { id: 'AGREEMENT', label: 'Terms', icon: <ShieldCheck size={16}/> },
-    { id: 'OTP', label: 'Verify', icon: <KeyRound size={16}/> },
-  ];
 
   return (
     <div className="user-dashboard animate-fade-in">

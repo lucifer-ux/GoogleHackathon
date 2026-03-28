@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { useRef } from 'react';
+import { useState, useRef } from 'react';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { runBigQuerySQL } from '../../services/bigQueryService';
 import { useAuth } from '../../context/AuthContext';

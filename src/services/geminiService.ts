@@ -4,6 +4,16 @@ import { env } from '../config/env';
 const apiKey = env.GEMINI_API_KEY || '';
 const genAI = new GoogleGenerativeAI(apiKey);
 
+// Cache model instances to avoid recreating them on each call
+const modelCache = new Map<string, ReturnType<typeof genAI.getGenerativeModel>>();
+
+const getCachedModel = (modelName: string) => {
+  if (!modelCache.has(modelName)) {
+    modelCache.set(modelName, genAI.getGenerativeModel({ model: modelName }));
+  }
+  return modelCache.get(modelName)!;
+};
+
 /**
  * Checks if the provided base64 image (selfie) has good lighting and clearly shows a face.
  * Simulates the "Nano Banana API" requirement.
@@ -15,7 +25,7 @@ export const checkSelfieLighting = async (base64Image: string): Promise<{ passed
   }
 
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+    const model = getCachedModel('gemini-2.5-flash');
     
     // Clean base64 string if it contains the data uri prefix ('data:image/jpeg;base64,...')
     const base64Data = base64Image.split(',')[1] || base64Image;
@@ -71,7 +81,7 @@ export const extractAndMaskDocument = async (base64Image: string): Promise<{
   }
 
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-pro' });
+    const model = getCachedModel('gemini-2.5-pro');
     const base64Data = base64Image.split(',')[1] || base64Image;
 
     const prompt = `Analyze this Indian identity document (PAN card or Aadhar card).
@@ -112,7 +122,7 @@ export const explainAgreement = async (agreementText: string): Promise<string> =
    }
    
    try {
-       const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+       const model = getCachedModel('gemini-2.5-flash');
        const prompt = `You are a helpful loan agent. Read the following strict legal agreement:
        "${agreementText}"
        

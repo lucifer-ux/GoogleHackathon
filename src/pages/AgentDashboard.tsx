@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { fetchApplicantsFromSheet } from '../services/sheetsService';
 import type { LoanApplicant } from '../services/sheetsService';
@@ -12,6 +12,12 @@ import {
 
 type AgentTab = 'APPLICANTS' | 'ANALYTICS' | 'CHATBOT';
 
+const tabs: { id: AgentTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'APPLICANTS', label: 'Applications', icon: <Users size={16} /> },
+  { id: 'ANALYTICS', label: 'Analytics', icon: <BarChart2 size={16} /> },
+  { id: 'CHATBOT', label: 'AI Assistant', icon: <MessageSquare size={16} /> },
+];
+
 export const AgentDashboard = () => {
   const { user } = useAuth();
   const [applicants, setApplicants] = useState<LoanApplicant[]>([]);
@@ -19,6 +25,30 @@ export const AgentDashboard = () => {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState<AgentTab>('APPLICANTS');
+
+  // Debounced search state
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Debounce search input (300ms delay)
+  const handleSearchChange = useCallback((value: string) => {
+    setSearchTerm(value);
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+    searchTimeoutRef.current = setTimeout(() => {
+      setDebouncedSearchTerm(value);
+    }, 300);
+  }, []);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const loadData = async () => {
     setLoading(true);
@@ -36,16 +66,21 @@ export const AgentDashboard = () => {
 
   useEffect(() => { loadData(); }, []);
 
-  const filteredApplicants = applicants.filter(app =>
-    app.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    app.maskedId.toLowerCase().includes(searchTerm.toLowerCase())
+  // Memoize filtered applicants using debounced search term
+  const filteredApplicants = useMemo(() =>
+    applicants.filter(app =>
+      app.name.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+      app.maskedId.toLowerCase().includes(debouncedSearchTerm.toLowerCase())
+    ),
+    [applicants, debouncedSearchTerm]
   );
 
-  const tabs: { id: AgentTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'APPLICANTS', label: 'Applications', icon: <Users size={16} /> },
-    { id: 'ANALYTICS', label: 'Analytics', icon: <BarChart2 size={16} /> },
-    { id: 'CHATBOT', label: 'AI Assistant', icon: <MessageSquare size={16} /> },
-  ];
+  // Memoize stats calculations
+  const stats = useMemo(() => ({
+    total: applicants.length,
+    meetingScheduled: applicants.filter(a => a.loanStatus.includes('MEETING')).length,
+    processing: applicants.filter(a => a.loanStatus === 'PROCESSING').length,
+  }), [applicants]);
 
   return (
     <div className="agent-dashboard animate-fade-in">
@@ -70,21 +105,21 @@ export const AgentDashboard = () => {
           <Activity size={16} className="text-accent" />
           <div>
             <p className="stat-label">Total Applications</p>
-            <p className="stat-num">{applicants.length}</p>
+            <p className="stat-num">{stats.total}</p>
           </div>
         </div>
         <div className="stat-chip glass-panel">
           <div className="status-dot scheduled" />
           <div>
             <p className="stat-label">Meeting Scheduled</p>
-            <p className="stat-num">{applicants.filter(a => a.loanStatus.includes('MEETING')).length}</p>
+            <p className="stat-num">{stats.meetingScheduled}</p>
           </div>
         </div>
         <div className="stat-chip glass-panel">
           <div className="status-dot pending" />
           <div>
             <p className="stat-label">Processing</p>
-            <p className="stat-num">{applicants.filter(a => a.loanStatus === 'PROCESSING').length}</p>
+            <p className="stat-num">{stats.processing}</p>
           </div>
         </div>
       </div>
@@ -111,7 +146,7 @@ export const AgentDashboard = () => {
               type="text"
               placeholder="Search by name or masked document ID..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               className="search-input"
             />
           </div>
